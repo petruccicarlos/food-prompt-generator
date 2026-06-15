@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Food Photo Prompt Generator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#222;--surface3:#2a2a2a;
+  --border:#333;--border2:#444;--text:#f0ede8;--muted:#888;--muted2:#555;
+  --orange:#F5821F;--orange-dim:#c86a18;--yellow:#F9C53D;
+  --green:#4caf50;--green-bg:rgba(76,175,80,0.12);
+  --red:#ef5350;--red-bg:rgba(239,83,80,0.12);
+  --radius:12px;--radius-sm:8px;--radius-xs:6px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5}
+.app{display:grid;grid-template-columns:400px 1fr;min-height:100vh}
+.left{border-right:1px solid var(--border);overflow-y:auto;padding:1.25rem;display:flex;flex-direction:column;gap:1rem}
+.right{padding:1.5rem;display:flex;flex-direction:column;gap:1rem;overflow-y:auto}
+
+.app-header{display:flex;align-items:center;gap:10px}
+.app-logo{font-family:'Baloo 2',cursive;font-weight:800;font-size:1.2rem;color:var(--yellow)}
+.app-sub{font-size:0.65rem;color:var(--muted);letter-spacing:0.07em;text-transform:uppercase;margin-top:-2px}
+
+.section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.9rem;overflow:hidden}
+.section-label{font-size:0.65rem;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:0.7rem;display:flex;align-items:center;gap:6px}
+.section-label span{font-size:0.9rem}
+
+.opt-grid{display:grid;gap:6px;width:100%}
+.opt-grid.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt-grid.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.opt-btn{
+  padding:0.5rem 0.5rem;border:1px solid var(--border2);border-radius:var(--radius-sm);
+  background:var(--surface2);color:var(--muted);cursor:pointer;
+  font-family:'Inter',sans-serif;font-size:0.75rem;font-weight:500;
+  transition:all 0.15s;text-align:left;display:flex;align-items:flex-start;gap:5px;line-height:1.3;
+  min-width:0;overflow:hidden;word-break:break-word;
+}
+.opt-btn:hover{border-color:var(--orange);color:var(--text);background:var(--surface3)}
+.opt-btn.active{border-color:var(--orange);background:rgba(245,130,31,0.12);color:var(--text)}
+.opt-btn .ico{font-size:0.9rem;flex-shrink:0;margin-top:1px}
+.opt-btn .lbl{flex:1;min-width:0;overflow:hidden}
+.opt-btn .lbl small{display:block;font-size:0.65rem;color:var(--muted);margin-top:1px;font-weight:400;white-space:normal}
+.opt-btn.active .lbl small{color:rgba(245,130,31,0.65)}
+.opt-btn.active::after{content:'✓';color:var(--orange);font-weight:700;font-size:0.72rem;flex-shrink:0;margin-left:auto}
+
+textarea{
+  width:100%;padding:0.6rem 0.75rem;border:1px solid var(--border2);border-radius:var(--radius-sm);
+  background:var(--surface2);color:var(--text);font-family:'Inter',sans-serif;font-size:0.88rem;
+  resize:vertical;outline:none;transition:border-color 0.15s;line-height:1.55;min-height:72px;
+}
+textarea:focus{border-color:var(--orange);background:var(--surface3)}
+textarea::placeholder{color:var(--muted2)}
+
+.upload-area{
+  border:1.5px dashed var(--border2);border-radius:var(--radius-sm);padding:1rem;
+  text-align:center;cursor:pointer;transition:all 0.15s;background:var(--surface2);position:relative;
+}
+.upload-area:hover,.upload-area.dragover{border-color:var(--orange);background:rgba(245,130,31,0.05)}
+.upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-text{font-size:0.75rem;color:var(--muted);line-height:1.5}
+.upload-text strong{color:var(--text);display:block;margin-bottom:2px}
+
+.ref-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:0.65rem}
+.ref-thumb{position:relative;aspect-ratio:1;border-radius:var(--radius-xs);overflow:hidden;background:var(--surface3)}
+.ref-thumb img{width:100%;height:100%;object-fit:cover}
+.ref-thumb .remove{position:absolute;top:3px;right:3px;background:rgba(0,0,0,0.75);border:none;border-radius:50%;width:17px;height:17px;cursor:pointer;color:#fff;font-size:0.62rem;display:flex;align-items:center;justify-content:center}
+.ref-thumb .remove:hover{background:var(--red)}
+
+.gen-btn{
+  width:100%;padding:0.8rem;background:var(--orange);color:#fff;border:none;
+  border-radius:var(--radius-sm);font-family:'Baloo 2',cursive;font-weight:700;
+  font-size:1rem;cursor:pointer;transition:all 0.15s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.gen-btn:hover{background:var(--orange-dim);transform:translateY(-1px)}
+
+/* RIGHT */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem}
+.card-title{font-size:0.65rem;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted)}
+
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:0.67rem;padding:2px 9px;border-radius:999px;background:rgba(245,130,31,0.13);color:var(--orange);font-weight:600;border:1px solid rgba(245,130,31,0.28)}
+
+.how-to{background:rgba(26,115,232,0.07);border:1px solid rgba(26,115,232,0.18);border-radius:var(--radius-sm);padding:0.8rem 1rem;font-size:0.78rem;color:#8ab4f8;line-height:1.7}
+.how-to strong{color:#adc8ff;display:block;margin-bottom:3px;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em}
+
+.prompt-output{
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:0.85rem;font-size:0.78rem;color:var(--muted);line-height:1.8;
+  min-height:140px;font-family:monospace;word-break:break-word;white-space:pre-wrap;
+  transition:color 0.2s,border-color 0.2s;
+}
+.prompt-output.ready{color:#d4c4a8;border-color:rgba(245,130,31,0.28)}
+
+.action-row{display:flex;gap:7px;margin-top:0.8rem;flex-wrap:wrap}
+.act-btn{
+  flex:1;min-width:100px;padding:0.5rem 0.6rem;border:1px solid var(--border2);border-radius:var(--radius-sm);
+  background:var(--surface2);color:var(--muted);cursor:pointer;
+  font-family:'Inter',sans-serif;font-size:0.75rem;font-weight:600;
+  transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:5px;
+}
+.act-btn:hover:not(:disabled){background:var(--surface3);color:var(--text)}
+.act-btn:disabled{opacity:0.3;cursor:not-allowed}
+.act-btn.ok{border-color:var(--green);color:var(--green)}
+
+.gemini-btn{
+  width:100%;padding:0.8rem 1rem;
+  background:linear-gradient(135deg,#1a73e8,#8430ce);
+  color:#fff;border:none;border-radius:var(--radius-sm);
+  font-family:'Baloo 2',cursive;font-weight:700;font-size:0.95rem;
+  cursor:pointer;transition:all 0.15s;
+  display:flex;align-items:center;justify-content:center;gap:8px;margin-top:0.5rem;
+  text-decoration:none;
+}
+.gemini-btn:hover{opacity:0.9;transform:translateY(-1px)}
+.gemini-btn:disabled{opacity:0.3;cursor:not-allowed;transform:none}
+
+.mj-card{display:none;margin-top:0}
+.mj-output{
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:0.8rem;font-size:0.72rem;color:#9a8870;line-height:1.75;
+  font-family:monospace;word-break:break-word;white-space:pre-wrap;max-height:140px;overflow-y:auto;
+}
+
+@media(max-width:760px){
+  .app{grid-template-columns:1fr}
+  .left{border-right:none;border-bottom:1px solid var(--border)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ══ LEFT ══ -->
+<div class="left">
+  <div class="app-header">
+    <span style="font-size:1.4rem">🔥</span>
+    <div>
+      <div class="app-logo">Food Photo AI</div>
+      <div class="app-sub">Gerador de Prompt Profissional</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label"><span>📝</span> Produto</div>
+    <textarea id="productInput" placeholder="Ex: hot dog com cheddar, bacon e batata palha&#10;Ex: batata frita carregada com molho escorrendo&#10;Ex: copo de guaraná com gelo e condensação"></textarea>
+  </div>
+
+  <div class="section">
+    <div class="section-label"><span>🎯</span> Estilo de Shot</div>
+    <div class="opt-grid cols2">
+      <button class="opt-btn active" data-cat="shot" data-val="hero" onclick="pick(this)">
+        <span class="ico">🏆</span><span class="lbl">Hero Shot<small>Padrão publicitário</small></span>
+      </button>
+      <button class="opt-btn" data-cat="shot" data-val="closeup" onclick="pick(this)">
+        <span class="ico">🔍</span><span class="lbl">Close-up Macro<small>Texturas e detalhes</small></span>
+      </button>
+      <button class="opt-btn" data-cat="shot" data-val="overhead" onclick="pick(this)">
+        <span class="ico">🛸</span><span class="lbl">Bird's Eye<small>Vista de cima 90°</small></span>
+      </button>
+      <button class="opt-btn" data-cat="shot" data-val="threequarter" onclick="pick(this)">
+        <span class="ico">📐</span><span class="lbl">¾ Acima<small>45° – mostra toppings</small></span>
+      </button>
+      <button class="opt-btn" data-cat="shot" data-val="drip" onclick="pick(this)">
+        <span class="ico">💧</span><span class="lbl">Drip Shot<small>Molho em movimento</small></span>
+      </button>
+      <button class="opt-btn" data-cat="shot" data-val="steam" onclick="pick(this)">
+        <span class="ico">♨️</span><span class="lbl">Com Vapor<small>Recém-preparado</small></span>
+      </button>
+      <button class="opt-btn" data-cat="shot" data-val="split" onclick="pick(this)">
+        <span class="ico">✂️</span><span class="lbl">Corte / Interior<small>Revela o recheio</small></span>
+      </button>
+      <button class="opt-btn" data-cat="shot" data-val="editorial" onclick="pick(this)">
+        <span class="ico">📰</span><span class="lbl">Editorial<small>Estilo revista</small></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label"><span>🖼</span> Fundo</div>
+    <div class="opt-grid cols3">
+      <button class="opt-btn active" data-cat="bg" data-val="white" onclick="pick(this)">
+        <span class="ico">⬜</span><span class="lbl">Fundo Branco<small>Cardápio / e-com</small></span>
+      </button>
+      <button class="opt-btn" data-cat="bg" data-val="scene" onclick="pick(this)">
+        <span class="ico">🌿</span><span class="lbl">Ambientado<small>Cenário / props</small></span>
+      </button>
+      <button class="opt-btn" data-cat="bg" data-val="removed" onclick="pick(this)">
+        <span class="ico">✂️</span><span class="lbl">Sem Fundo<small>Fundo removido</small></span>
+      </button>
+      <button class="opt-btn" data-cat="bg" data-val="dark" onclick="pick(this)">
+        <span class="ico">⬛</span><span class="lbl">Dark / Escuro<small>Premium / mood</small></span>
+      </button>
+      <button class="opt-btn" data-cat="bg" data-val="gradient" onclick="pick(this)">
+        <span class="ico">🌅</span><span class="lbl">Gradiente<small>Suave e clean</small></span>
+      </button>
+      <button class="opt-btn" data-cat="bg" data-val="texture" onclick="pick(this)">
+        <span class="ico">🪨</span><span class="lbl">Texturado<small>Pedra / concreto</small></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label"><span>💡</span> Iluminação</div>
+    <div class="opt-grid cols3">
+      <button class="opt-btn" data-cat="light" data-val="warm" onclick="pick(this)">
+        <span class="ico">🌡️</span><span class="lbl">Quente<small>Dourado / âmbar</small></span>
+      </button>
+      <button class="opt-btn active" data-cat="light" data-val="neutral" onclick="pick(this)">
+        <span class="ico">☀️</span><span class="lbl">Neutra<small>Luz de dia / studio</small></span>
+      </button>
+      <button class="opt-btn" data-cat="light" data-val="cold" onclick="pick(this)">
+        <span class="ico">❄️</span><span class="lbl">Fria<small>Clean / moderno</small></span>
+      </button>
+      <button class="opt-btn" data-cat="light" data-val="dramatic" onclick="pick(this)">
+        <span class="ico">🎭</span><span class="lbl">Dramática<small>Chiaroscuro</small></span>
+      </button>
+      <button class="opt-btn" data-cat="light" data-val="softbox" onclick="pick(this)">
+        <span class="ico">🟡</span><span class="lbl">Softbox<small>Difusa / uniforme</small></span>
+      </button>
+      <button class="opt-btn" data-cat="light" data-val="backlight" onclick="pick(this)">
+        <span class="ico">✨</span><span class="lbl">Backlight<small>Contraluz / halo</small></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label"><span>📎</span> Fotos de Referência <span style="font-size:0.65rem;color:var(--muted2);text-transform:none;letter-spacing:0;font-weight:400">(opcional)</span></div>
+    <div class="upload-area" id="uploadArea">
+      <input type="file" id="fileInput" accept="image/*" multiple onchange="handleFiles(this.files)" />
+      <div style="font-size:1.5rem;margin-bottom:0.3rem">📂</div>
+      <div class="upload-text">
+        <strong>Arraste, cole (Ctrl+V) ou clique para selecionar</strong>
+        Referências de estilo ou composição
+      </div>
+    </div>
+    <div class="ref-grid" id="refGrid"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-label"><span>✏️</span> Detalhes extras <span style="font-size:0.65rem;color:var(--muted2);text-transform:none;letter-spacing:0;font-weight:400">(opcional)</span></div>
+    <textarea id="extraInput" style="min-height:50px" placeholder="Ex: queijo muito derretido, bacon extra crocante, sem ketchup..."></textarea>
+  </div>
+
+  <button class="gen-btn" onclick="generate()">✨ Gerar Prompt</button>
+</div>
+
+<!-- ══ RIGHT ══ -->
+<div class="right">
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Configuração atual</span></div>
+    <div class="chips" id="chipsRow">
+      <span class="chip">Hero Shot</span><span class="chip">Fundo Branco</span><span class="chip">Luz Neutra</span>
+    </div>
+  </div>
+
+  <div class="how-to">
+    <strong>Como usar</strong>
+    1. Descreva o produto à esquerda e escolha as opções<br>
+    2. Clique <strong style="color:#adc8ff">Gerar Prompt</strong> — o prompt técnico completo é montado na hora<br>
+    3. Copie e cole no <strong style="color:#adc8ff">Gemini</strong>, Midjourney ou qualquer IA de imagem
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Prompt gerado</span>
+    </div>
+    <div class="prompt-output" id="promptOutput">O prompt profissional completo aparecerá aqui após clicar em Gerar Prompt...</div>
+    <div class="action-row">
+      <button class="act-btn" id="copyBtn" onclick="copyText('copyBtn', getPrompt())" disabled>📋 Copiar prompt</button>
+      <button class="act-btn" id="copyMJBtn" onclick="copyMJ()" disabled>🎨 Versão Midjourney</button>
+      <button class="act-btn" id="regenBtn" onclick="generate()" disabled>🔄 Regerar</button>
+    </div>
+    <a href="https://gemini.google.com" target="_blank" style="text-decoration:none">
+      <div class="gemini-btn">✦ Abrir Gemini para colar o prompt</div>
+    </a>
+  </div>
+
+  <div class="card mj-card" id="mjCard">
+    <div class="card-header">
+      <span class="card-title">Versão Midjourney</span>
+      <button class="act-btn" style="flex:0;padding:0.35rem 0.65rem" id="copyMJCard" onclick="copyText('copyMJCard', getMJPrompt())">📋 Copiar</button>
+    </div>
+    <div class="mj-output" id="mjOutput"></div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const SHOT = {
+  hero:         { angle: 'front-facing at exact product equatorial eye level, camera at mid-height of product', lens: '85mm lens f/8 ISO 100, full depth of field, everything in sharp focus' },
+  closeup:      { angle: 'extreme close-up macro perspective filling the entire frame with texture', lens: '100mm macro lens f/4, shallow depth of field, creamy white bokeh background' },
+  overhead:     { angle: 'top-down 90-degree bird\'s-eye view directly above the product', lens: '50mm lens f/8, perfectly symmetrical overhead composition' },
+  threequarter: { angle: '¾ perspective shot at 45 degrees above eye level, showing both top face and front of product simultaneously', lens: '85mm lens f/8' },
+  drip:         { angle: 'front-facing at product eye level capturing the drip in full', lens: '85mm lens f/8, high-speed strobe freezing liquid motion at peak drip moment' },
+  steam:        { angle: 'front-facing at product eye level', lens: '85mm lens f/8, backlight positioned behind product to illuminate steam translucency' },
+  split:        { angle: 'front-facing 0° eye level showing the cut face with dramatic fill light on the cross-section', lens: '85mm lens f/8' },
+  editorial:    { angle: 'product placed off-center using rule of thirds, slight negative breathing space', lens: '85mm lens, subtle vignette, refined magazine editorial feel' }
+};
+
+const BG = {
+  white:   'pure white seamless infinity background (#FFFFFF), natural soft drop shadow pooling at product base, subtle specular floor reflection on white polished acrylic surface',
+  scene:   'beautifully styled food scene setting, rustic wooden table surface, tasteful complementary food props softly blurred in background, natural lifestyle context',
+  removed: 'completely transparent background, fully isolated product with clean precise edges, no background at all, professional cutout ready for compositing',
+  dark:    'dramatic dark charcoal background (#1a1a1a), premium upscale moody restaurant atmosphere, deep rich shadows surrounding the product',
+  gradient:'soft warm cream-to-white gradient background, gentle tonal falloff from warm top to pure white base, clean studio feel',
+  texture: 'textured background of aged dark concrete or natural slate stone, organic material in soft defocus behind the sharp product'
+};
+
+const LIGHT = {
+  warm:     'warm golden studio lighting at 3200K–4000K, amber key light with soft warm fill reflector, tungsten-inspired warmth making food look inviting and appetizing',
+  neutral:  'neutral daylight studio lighting at 5500K–5600K, large 100×100cm softbox key light at 45° frontal-lateral, white reflector fill on opposite side, background strobe at +1EV for accurate color rendering',
+  cold:     'cool crisp studio lighting at 6500K–7000K, clean blue-white tone, high-fashion editorial food photography light, fresh and modern feel',
+  dramatic: 'dramatic single-source hard side lighting, strong chiaroscuro contrast, deep shadow on one side, powerful rim light separating product from background, cinematic food photography',
+  softbox:  'large overhead octabox diffused lighting, very even near-shadowless illumination, commercial product photography standard, consistent and reproducible studio light quality',
+  backlight:'strong backlight and rim light with strobe positioned behind and above product, translucent food elements glowing, crisp edge separation from background, beautiful halo on food surfaces'
+};
+
+const ANGLE_BY_PRODUCT = {
+  'hot dog':    'front-facing at exact product equatorial eye level, camera at mid-height of the bun',
+  'sanduíche':  'front-facing at exact product equatorial eye level',
+  'sandwich':   'front-facing at exact product equatorial eye level',
+  'cachorro':   'front-facing at exact product equatorial eye level, camera at mid-height of the bun',
+  'batata':     '45-degree bird\'s-eye view at 45° above, showcasing loaded toppings from above',
+  'fries':      '45-degree bird\'s-eye view at 45° above, showcasing loaded toppings from above',
+  'copo':       'front-facing 5–10 degrees above rim level, showing liquid surface and bubbles',
+  'bebida':     'front-facing 5–10 degrees above rim level, showing liquid surface and bubbles',
+  'guaraná':    'front-facing 5–10 degrees above rim level, showing liquid surface and bubbles',
+  'suco':       'front-facing 5–10 degrees above rim level, showing liquid surface and bubbles',
+  'coxinha':    '30–45 degrees above at ¾ perspective, showing the teardrop shape and crust texture',
+  'pastel':     '30–45 degrees above at ¾ perspective',
+  'salgado':    '30–45 degrees above at ¾ perspective',
+  'pizza':      '90-degree bird\'s-eye view OR 30 degrees above to show melted cheese and toppings',
+  'hamburguer': 'front-facing at exact product equatorial eye level, camera at mid-height of the burger',
+  'burger':     'front-facing at exact product equatorial eye level, camera at mid-height of the burger',
+  'pão':        'lateral 0° side view or ¾ frontal to show crust and crumb texture',
+};
+
+const STYLING = {
+  hero:         'product centered occupying 75% of frame, vibrant saturated natural colors, hyper-detailed food textures, golden crust highlights, glistening sauces',
+  closeup:      'ultra-sharp hyper-detailed surface textures, every grain and droplet visible, tactile close-up quality',
+  overhead:     'perfect top-down symmetrical composition, flat-lay style, product fills frame',
+  threequarter: 'ingredient layers and toppings depth clearly visible, appealing top and front face simultaneously',
+  drip:         'sauce or cheese drip captured at peak moment mid-fall, hyper-detailed liquid surface tension and droplets',
+  steam:        'realistic wisps of steam rising from product, backlit for translucency, freshly made appetizing quality',
+  split:        'cross-section revealing all interior layers, fillings and molten textures on cut face, dramatic interior detail',
+  editorial:    'refined negative space composition, aspirational and premium magazine feel'
+};
+
+const NEGATIVE = 'no hands, no people, no text, no logos, no watermarks, no props out of context, no artificial background artifacts';
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+const sel = { shot:'hero', bg:'white', light:'neutral' };
+let refs = [];
+let _prompt = '';
+let _mjPrompt = '';
+
+// ── UI ────────────────────────────────────────────────────────────────────────
+function pick(btn) {
+  const cat = btn.dataset.cat;
+  document.querySelectorAll(`[data-cat="${cat}"]`).forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  sel[cat] = btn.dataset.val;
+  updateChips();
+}
+
+const CHIP_LABELS = {
+  shot:  { hero:'Hero Shot', closeup:'Close-up Macro', overhead:"Bird's Eye", threequarter:'¾ Acima', drip:'Drip Shot', steam:'Com Vapor', split:'Corte/Interior', editorial:'Editorial' },
+  bg:    { white:'Fundo Branco', scene:'Ambientado', removed:'Sem Fundo', dark:'Dark/Escuro', gradient:'Gradiente', texture:'Texturado' },
+  light: { warm:'Luz Quente', neutral:'Luz Neutra', cold:'Luz Fria', dramatic:'Dramática', softbox:'Softbox', backlight:'Backlight' }
+};
+
+function updateChips() {
+  document.getElementById('chipsRow').innerHTML =
+    Object.entries(sel).map(([cat,val]) => `<span class="chip">${CHIP_LABELS[cat]?.[val]||val}</span>`).join('') +
+    (refs.length ? `<span class="chip">📎 ${refs.length} ref.</span>` : '');
+}
+
+// ── UPLOAD ────────────────────────────────────────────────────────────────────
+function handleFiles(files) {
+  Array.from(files).forEach(f => {
+    if (!f.type.startsWith('image/')) return;
+    const r = new FileReader();
+    r.onload = e => { refs.push({ url: e.target.result, name: f.name }); renderRefs(); updateChips(); };
+    r.readAsDataURL(f);
+  });
+}
+function renderRefs() {
+  document.getElementById('refGrid').innerHTML = refs.map((r,i) => `
+    <div class="ref-thumb">
+      <img src="${r.url}" alt="${r.name}"/>
+      <button class="remove" onclick="removeRef(${i})">✕</button>
+    </div>`).join('');
+}
+function removeRef(i) { refs.splice(i,1); renderRefs(); updateChips(); }
+
+const ua = document.getElementById('uploadArea');
+ua.addEventListener('dragover', e => { e.preventDefault(); ua.classList.add('dragover'); });
+ua.addEventListener('dragleave', () => ua.classList.remove('dragover'));
+ua.addEventListener('drop', e => { e.preventDefault(); ua.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+document.addEventListener('paste', e => {
+  Array.from(e.clipboardData?.items||[]).forEach(item => {
+    if (item.type.startsWith('image/')) { const f = item.getAsFile(); if(f) handleFiles([f]); }
+  });
+});
+
+// ── PROMPT BUILDER ────────────────────────────────────────────────────────────
+function detectAngle(product) {
+  if (sel.shot !== 'hero') return null; // only auto-detect for hero shot
+  const p = product.toLowerCase();
+  for (const [key, angle] of Object.entries(ANGLE_BY_PRODUCT)) {
+    if (p.includes(key)) return angle;
+  }
+  return null;
+}
+
+function buildPrompt(product, extra) {
+  const shot  = SHOT[sel.shot];
+  const bg    = BG[sel.bg];
+  const light = LIGHT[sel.light];
+  const style = STYLING[sel.shot];
+
+  // Auto-detect best angle for the product if hero shot
+  const autoAngle = detectAngle(product);
+  const angle = autoAngle || shot.angle;
+
+  // Ref note
+  const refNote = refs.length > 0
+    ? `, match the overall photographic style and color grading of the provided reference image${refs.length>1?'s':''}`
+    : '';
+
+  let prompt = `${product}`;
+
+  // Shot style & angle
+  prompt += `, ${shot.lens}`;
+  prompt += `, ${angle}`;
+
+  // Style / composition
+  prompt += `, ${style}`;
+
+  // Background
+  prompt += `, ${bg}`;
+
+  // Lighting
+  prompt += `, ${light}`;
+
+  // Extra details
+  if (extra) prompt += `, ${extra}`;
+
+  // Refs
+  prompt += refNote;
+
+  // Closing
+  prompt += `, professional commercial food advertising photography, ${NEGATIVE}`;
+
+  return prompt;
+}
+
+function generate() {
+  const product = document.getElementById('productInput').value.trim();
+  if (!product) {
+    const po = document.getElementById('promptOutput');
+    po.textContent = '⚠️ Descreva o produto antes de gerar.';
+    po.classList.remove('ready');
+    return;
+  }
+  const extra = document.getElementById('extraInput').value.trim();
+  _prompt = buildPrompt(product, extra);
+
+  const neg = '--no dark background, blurry, lifestyle, table setting, hands, people, fake shadows, cartoon, oversaturated, overprocessed, watermark, text, logo';
+  _mjPrompt = _prompt + ' ' + neg + ' --ar 1:1 --v 6.1 --style raw --q 2';
+
+  const po = document.getElementById('promptOutput');
+  po.textContent = _prompt;
+  po.classList.add('ready');
+
+  document.getElementById('mjOutput').textContent = _mjPrompt;
+  document.getElementById('mjCard').style.display = 'block';
+
+  document.getElementById('copyBtn').disabled = false;
+  document.getElementById('copyMJBtn').disabled = false;
+  document.getElementById('regenBtn').disabled = false;
+}
+
+function getPrompt() { return _prompt; }
+function getMJPrompt() { return _mjPrompt; }
+
+function copyText(btnId, text) {
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById(btnId);
+    const orig = btn.textContent;
+    btn.classList.add('ok');
+    btn.textContent = '✅ Copiado!';
+    setTimeout(() => { btn.classList.remove('ok'); btn.textContent = orig; }, 2000);
+  });
+}
+
+function copyMJ() {
+  copyText('copyMJBtn', _mjPrompt);
+  document.getElementById('mjCard').style.display = 'block';
+}
+
+updateChips();
+</script>
+</body>
+</html>
